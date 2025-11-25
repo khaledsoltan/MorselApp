@@ -1,0 +1,64 @@
+<div class="templates-panel">
+  <!-- Header -->
+  <div class="panel-header">
+    <h3>Campaign Templates</h3>
+    <button class="refresh-btn" (click)="refreshTemplates()">🔄</button>
+  </div>
+
+  <!-- Search -->
+  <div class="search-box">
+    <input
+      type="text"
+      placeholder="Search templates..."
+      [value]="searchValue"
+      (input)="onSearchChange($any($event.target).value)"
+    />
+    <span class="search-icon">🔍</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button
+      class="tab"
+      [class.active]="activeTab() === 'system'"
+      (click)="setActiveTab('system')"
+    >
+      <span class="tab-icon">⚙️</span>
+      System Templates
+    </button>
+    <button
+      class="tab"
+      [class.active]="activeTab() === 'user'"
+      (click)="setActiveTab('user')"
+    >
+      <span class="tab-icon">👤</span>
+      My Templates
+    </button>
+  </div>
+
+  <!-- Templates List -->
+  <div class="templates-list">
+    @for (template of templates(); track template.id) {
+      <div class="template-card" (click)="selectTemplate(template)">
+        <div class="template-icon">{{ template.icon || '📝' }}</div>
+        <div class="template-content">
+          <h4 class="template-title">{{ template.title }}</h4>
+          <p class="template-description">{{ truncateText(template.content) }}</p>
+          <span class="template-date">📅 {{ formatDate(template.createdAt) }}</span>
+        </div>
+        @if (activeTab() === 'user') {
+          <button class="delete-btn" (click)="deleteTemplate($event, template.id)">
+            🗑️
+          </button>
+        }
+      </div>
+    }
+
+    @if (templates().length === 0) {
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <p>No templates found</p>
+      </div>
+    }
+  </div>
+</div>

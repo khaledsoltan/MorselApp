@@ -1,0 +1,156 @@
+<div class="message-composer">
+  <!-- Variables Bar -->
+  <div class="variables-bar">
+    <span class="variables-label">Variables:</span>
+    <button class="var-btn" (click)="insertVariable('arabicName')">👤 Arabic Name</button>
+    <button class="var-btn" (click)="insertVariable('englishName')">👤 English Name</button>
+    <button class="var-btn add-btn">➕</button>
+    <div class="emoji-section">
+      <button class="emoji-btn" (click)="toggleEmojiPicker()">😊 Emojis</button>
+    </div>
+  </div>
+
+  <!-- Emoji Picker -->
+  @if (showEmojiPicker) {
+    <div class="emoji-picker-container">
+      <div class="emoji-picker-header">
+        <span>Select Emoji</span>
+        <button class="close-picker" (click)="toggleEmojiPicker()">✕</button>
+      </div>
+      <div class="emoji-categories">
+        @for (category of emojiCategories; track category.name) {
+          <button
+            class="category-btn"
+            [class.active]="selectedCategory === category.name"
+            (click)="selectCategory(category.name)"
+          >
+            {{ category.icon }}
+          </button>
+        }
+      </div>
+      <div class="emoji-grid">
+        @for (emoji of getCurrentEmojis(); track emoji) {
+          <button class="emoji-item" (click)="insertEmoji(emoji)">{{ emoji }}</button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Male Message -->
+  <div class="message-box">
+    <div class="message-header male">
+      <span class="header-icon">♂</span>
+      <span>Male Message</span>
+    </div>
+    <div class="message-body">
+      <textarea
+        class="message-textarea"
+        placeholder="...Type message for male contacts"
+        [value]="maleMessage()"
+        (input)="onMaleMessageChange($any($event.target).value)"
+        [attr.maxlength]="maxLength"
+      ></textarea>
+      <span class="char-count">{{ maleMessageLength() }}/{{ maxLength }}</span>
+    </div>
+  </div>
+
+  <!-- Female Message -->
+  <div class="message-box">
+    <div class="message-header female">
+      <span class="header-icon">♀</span>
+      <span>Female Message</span>
+    </div>
+    <div class="message-body">
+      <textarea
+        class="message-textarea"
+        placeholder="...Type message for female contacts"
+        [value]="femaleMessage()"
+        (input)="onFemaleMessageChange($any($event.target).value)"
+        [attr.maxlength]="maxLength"
+      ></textarea>
+      <span class="char-count">{{ femaleMessageLength() }}/{{ maxLength }}</span>
+    </div>
+  </div>
+
+  <!-- Save as Template Button -->
+  <div class="save-template-wrapper">
+    <button class="save-template-btn" (click)="saveAsTemplate()">
+      <span>💾</span> Save as Template
+    </button>
+  </div>
+
+  <!-- Live Preview -->
+  <div class="preview-section">
+    <div class="preview-header" (click)="togglePreview()">
+      <div class="preview-title">
+        <span class="preview-icon">👁</span>
+        <span>Live Preview</span>
+      </div>
+      <span class="expand-icon">{{ isPreviewExpanded ? '▲' : '▼' }}</span>
+    </div>
+
+    @if (isPreviewExpanded) {
+      <div class="preview-content">
+        <!-- Male Preview -->
+        <div class="preview-box">
+          <div class="preview-label">
+            <span>♂</span> Male Message Preview
+          </div>
+          <div class="preview-bubble">
+            <div class="bubble-content">
+              {{ maleMessage() || sampleMalePreview }}
+            </div>
+            <span class="bubble-heart">❤️</span>
+          </div>
+        </div>
+
+        <!-- Female Preview -->
+        <div class="preview-box">
+          <div class="preview-label">
+            <span>♀</span> Female Message Preview
+          </div>
+          <div class="preview-bubble">
+            <div class="bubble-content">
+              {{ femaleMessage() || sampleFemalePreview }}
+            </div>
+            <span class="bubble-heart">❤️</span>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Attachments -->
+  <div class="attachments-section">
+    <div class="attachments-header">
+      <span class="attachments-icon">📎</span>
+      <span>Attachments</span>
+      <span class="attachments-percent">{{ attachments().length > 0 ? '100%' : '0%' }}</span>
+    </div>
+
+    <label class="choose-files-btn">
+      <input type="file" multiple hidden (change)="onFileSelect($event)" />
+      <span>⬆</span> Choose Files
+    </label>
+
+    @if (attachments().length === 0) {
+      <div class="no-files">
+        <span class="no-files-icon">📎</span>
+        <p>No files attached</p>
+      </div>
+    } @else {
+      <div class="files-list">
+        @for (file of attachments(); track file.id) {
+          <div class="file-item">
+            <span class="file-icon">📄</span>
+            <div class="file-info">
+              <span class="file-name">{{ file.name }}</span>
+              <span class="file-size">{{ formatFileSize(file.size) }}</span>
+            </div>
+            <button class="remove-file" (click)="removeAttachment(file.id)">✕</button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

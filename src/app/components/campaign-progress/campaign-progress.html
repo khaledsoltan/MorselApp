@@ -1,0 +1,115 @@
+<div class="campaign-progress">
+  <!-- Start/Running Button -->
+  <div class="campaign-button-wrapper">
+    @if (isIdle()) {
+      <button class="campaign-btn start" (click)="startCampaign()">
+        <span class="btn-icon">▶</span>
+        Start Campaign
+      </button>
+    } @else if (isRunning()) {
+      <button class="campaign-btn running">
+        <span class="btn-icon">▶</span>
+        Running...
+      </button>
+    } @else if (isPaused()) {
+      <button class="campaign-btn paused" (click)="resumeCampaign()">
+        <span class="btn-icon">▶</span>
+        Resume Campaign
+      </button>
+    }
+  </div>
+
+  <!-- Progress Section -->
+  <div class="progress-section">
+    <div class="progress-header">
+      <h4>Campaign Progress</h4>
+      <div class="progress-actions">
+        <span class="status-badge" [class]="status()">{{ status() }}</span>
+        @if (isRunning()) {
+          <button class="action-btn pause" (click)="pauseCampaign()">⏸</button>
+          <button class="action-btn stop" (click)="stopCampaign()">⏹</button>
+        }
+      </div>
+    </div>
+
+    <!-- Progress Bar -->
+    <div class="progress-bar-container">
+      <div class="progress-bar">
+        <div class="progress-fill" [style.width.%]="progressPercent"></div>
+      </div>
+      <span class="progress-text">{{ processedCount }} of {{ progress().selectedContacts }} contacts processed</span>
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="stats-grid">
+      <div class="stat-item sent">
+        <span class="stat-icon">✓</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ progress().sent }}</span>
+          <span class="stat-label">SENT</span>
+        </div>
+      </div>
+      <div class="stat-item delivered">
+        <span class="stat-icon">✓✓</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ progress().delivered }}</span>
+          <span class="stat-label">DELIVERED</span>
+        </div>
+      </div>
+      <div class="stat-item pending">
+        <span class="stat-icon">⏳</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ progress().pending }}</span>
+          <span class="stat-label">PENDING</span>
+        </div>
+      </div>
+      <div class="stat-item failed">
+        <span class="stat-icon">✗</span>
+        <div class="stat-info">
+          <span class="stat-value">{{ progress().failed }}</span>
+          <span class="stat-label">FAILED</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer Stats -->
+    <div class="progress-footer">
+      <span class="footer-stat">
+        <span class="footer-icon">📊</span>
+        Success Rate: <strong>{{ progress().successRate }}%</strong>
+      </span>
+      <span class="footer-stat">
+        <span class="footer-icon">⏱</span>
+        Est. Time: <strong>{{ progress().estimatedTime }}</strong>
+      </span>
+      <span class="footer-stat">
+        <span class="footer-icon">⚡</span>
+        Speed: <strong>{{ progress().speed }}/min</strong>
+      </span>
+    </div>
+  </div>
+
+  <!-- Bottom Stats Bar -->
+  <div class="bottom-stats">
+    <div class="bottom-stat">
+      <span class="bottom-label">SELECTED CONTACTS</span>
+      <span class="bottom-value teal">{{ selectedCount() }}</span>
+    </div>
+    <div class="bottom-stat">
+      <span class="bottom-label">SENT</span>
+      <span class="bottom-value green">{{ progress().sent }}</span>
+    </div>
+    <div class="bottom-stat">
+      <span class="bottom-label">FAILED</span>
+      <span class="bottom-value red">{{ progress().failed }}</span>
+    </div>
+    <div class="bottom-stat">
+      <span class="bottom-label">REMAINING</span>
+      <span class="bottom-value orange">{{ progress().remaining }}</span>
+    </div>
+    <div class="bottom-stat">
+      <span class="bottom-label">IN PROGRESS</span>
+      <span class="bottom-value blue">{{ progress().inProgress }}</span>
+    </div>
+  </div>
+</div>

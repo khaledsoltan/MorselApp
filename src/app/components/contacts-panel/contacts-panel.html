@@ -1,0 +1,154 @@
+<div class="contacts-panel">
+  <!-- Header -->
+  <div class="panel-header">
+    <h3>Contacts List</h3>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    <button class="btn btn-outline" (click)="clearContacts()">Clear</button>
+    <button class="btn btn-outline" (click)="exportContacts()">Export</button>
+    <button class="btn btn-primary" (click)="importContacts()">Import</button>
+  </div>
+
+  <!-- Contact Statistics -->
+  <div class="statistics-section">
+    <div class="section-header">
+      <span>📊 Contact Statistics</span>
+      <button class="refresh-btn">🔄</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span class="stat-label">Total</span>
+        <span class="stat-value blue">{{ statistics().total }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Pending</span>
+        <span class="stat-value orange">{{ statistics().pending }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Sent</span>
+        <span class="stat-value green">{{ statistics().sent }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Delivered</span>
+        <span class="stat-value teal">{{ statistics().delivered }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Failed</span>
+        <span class="stat-value red">{{ statistics().failed }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Issues</span>
+        <span class="stat-value purple">{{ statistics().issues }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Responded</span>
+        <span class="stat-value teal">{{ statistics().responded }}</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-label">Not Int.</span>
+        <span class="stat-value gray">{{ statistics().notInterested }}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Filter Tabs -->
+  <div class="filter-tabs">
+    @for (filter of filters; track filter) {
+      <button
+        class="filter-tab"
+        [class.active]="selectedFilter() === filter"
+        (click)="setFilter(filter)"
+      >
+        <span class="filter-icon">{{ filterIcons[filter] }}</span>
+        {{ filterLabels[filter] }}
+      </button>
+    }
+  </div>
+
+  <!-- Contacts Table -->
+  <div class="table-container">
+    <table class="contacts-table">
+      <thead>
+        <tr>
+          <th class="checkbox-col">
+            <input
+              type="checkbox"
+              [checked]="selectAllChecked"
+              (change)="toggleSelectAll()"
+            />
+          </th>
+          <th>ARABIC NAME</th>
+          <th>ENGLISH NAME</th>
+          <th>NUMBER</th>
+          <th>GENDER</th>
+          <th>STATUS</th>
+          <th>ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (contact of contacts(); track contact.id) {
+          <tr>
+            <td class="checkbox-col">
+              <input
+                type="checkbox"
+                [checked]="contact.selected"
+                (change)="toggleSelect(contact.id)"
+              />
+            </td>
+            <td>{{ contact.arabicName }}</td>
+            <td>{{ contact.englishName }}</td>
+            <td>{{ contact.number }}</td>
+            <td>
+              <span class="gender-icon" [class.male]="contact.gender === 'M'" [class.female]="contact.gender === 'F'">
+                {{ getGenderIcon(contact.gender) }} {{ contact.gender }}
+              </span>
+            </td>
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(contact.status)">
+                {{ contact.status }}
+              </span>
+            </td>
+            <td class="actions-col">
+              <button class="action-icon" title="Edit">✏️</button>
+              <button class="action-icon" title="Retry">🔄</button>
+              <button class="action-icon delete" title="Delete">🗑️</button>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div class="pagination">
+    <span class="pagination-info">
+      Showing 1 to {{ contacts().length }} of {{ filteredContacts().length }} contacts
+    </span>
+    <div class="pagination-controls">
+      <button class="page-btn" (click)="setPage(1)" [disabled]="currentPage() === 1">«</button>
+      <button class="page-btn" (click)="setPage(currentPage() - 1)" [disabled]="currentPage() === 1">‹</button>
+      @for (page of getPagesArray(); track page) {
+        <button
+          class="page-btn"
+          [class.active]="currentPage() === page"
+          (click)="setPage(page)"
+        >
+          {{ page }}
+        </button>
+      }
+      <button class="page-btn" (click)="setPage(currentPage() + 1)" [disabled]="currentPage() === totalPages()">›</button>
+      <button class="page-btn" (click)="setPage(totalPages())" [disabled]="currentPage() === totalPages()">»</button>
+    </div>
+    <div class="page-size">
+      <span>Per page:</span>
+      <select [value]="pageSize()" (change)="setPageSize($event)">
+        <option value="10">10</option>
+        <option value="25">25</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+    </div>
+  </div>
+</div>
