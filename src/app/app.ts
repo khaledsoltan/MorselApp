@@ -8,4 +8,6 @@ import { LoaderComponent } from './components';
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
-export class 
+export class App {
+  protected readonly title = signal('WhatsAppSender');
+}
