@@ -1,5 +1,4 @@
-import { Component } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, inject } from '@angular/core';
 import {
   ContactsPanelComponent,
   MessageComposerComponent,
@@ -7,6 +6,7 @@ import {
   CampaignProgressComponent,
   AdvancedTimingComponent
 } from '../components';
+import { AuthService } from '../services';
 
 @Component({
   selector: 'app-home',
@@ -21,9 +21,11 @@ import {
   styleUrl: './home.css',
 })
 export class Home {
-  constructor(private router: Router) {}
+  private authService = inject(AuthService);
+
+  readonly user = this.authService.user;
 
   logout() {
-    this.router.navigate(['/login']);
+    this.authService.logout();
   }
 }

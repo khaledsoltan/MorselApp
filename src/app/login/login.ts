@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
+import { AuthService } from '../services';
 
 @Component({
   selector: 'app-login',
@@ -9,18 +10,28 @@ import { FormsModule } from '@angular/forms';
   styleUrl: './login.css',
 })
 export class Login {
+  private authService = inject(AuthService);
+  private router = inject(Router);
+
   email: string = '';
   password: string = '';
   rememberMe: boolean = false;
   errorMessage: string = '';
 
-  constructor(private router: Router) {}
-
   onSignIn() {
-    if (this.email === 'admin' && this.password === 'admin') {
-      this.router.navigate(['/home']);
-    } else {
-      this.errorMessage = 'Invalid credentials. Use admin/admin';
+    if (!this.email || !this.password) {
+      this.errorMessage = 'Please enter email and password';
+      return;
     }
+
+    this.errorMessage = '';
+
+    this.authService.login(this.email, this.password, this.rememberMe).subscribe(response => {
+      if (response.success) {
+        this.router.navigate(['/home']);
+      } else {
+        this.errorMessage = response.message || 'Login failed. Please try again.';
+      }
+    });
   }
 }

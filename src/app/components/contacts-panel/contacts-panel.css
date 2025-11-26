@@ -135,8 +135,29 @@
   color: white;
 }
 
-.btn-primary:hover {
+.btn-primary:hover:not(:disabled) {
   box-shadow: 0 4px 15px rgba(32, 178, 170, 0.4);
+}
+
+.btn-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top-color: white;
+  animation: btn-spin 0.8s linear infinite;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+@keyframes btn-spin {
+  to { transform: rotate(360deg); }
 }
 
 /* Statistics Section */
@@ -163,16 +184,30 @@
   cursor: pointer;
   font-size: 14px;
   opacity: 0.6;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s, transform 0.2s;
 }
 
-.refresh-btn:hover {
+.refresh-btn:hover:not(:disabled) {
   opacity: 1;
+}
+
+.refresh-btn:disabled {
+  cursor: not-allowed;
+}
+
+.refresh-btn.spinning {
+  animation: spin 1s linear infinite;
+  opacity: 1;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   gap: 10px;
 }
 
@@ -198,9 +233,12 @@
 
 .stat-value.blue { color: #3b82f6; }
 .stat-value.orange { color: #f59e0b; }
+.stat-value.yellow { color: #eab308; }
 .stat-value.green { color: #22c55e; }
 .stat-value.teal { color: #20b2aa; }
+.stat-value.cyan { color: #06b6d4; }
 .stat-value.red { color: #ef4444; }
+.stat-value.darkred { color: #991b1b; }
 .stat-value.purple { color: #8b5cf6; }
 .stat-value.gray { color: #6b7280; }
 
@@ -418,4 +456,145 @@
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
+}
+
+/* Inline Editing Styles */
+.editing-row {
+  background: #f0fdf4 !important;
+  box-shadow: inset 0 0 0 2px #20b2aa;
+}
+
+.edit-input {
+  width: 100%;
+  padding: 6px 10px;
+  border: 1px solid #20b2aa;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  transition: all 0.2s ease;
+}
+
+.edit-input:focus {
+  outline: none;
+  border-color: #1a8f89;
+  box-shadow: 0 0 0 3px rgba(32, 178, 170, 0.2);
+}
+
+.edit-select {
+  padding: 6px 10px;
+  border: 1px solid #20b2aa;
+  border-radius: 6px;
+  font-size: 13px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.edit-select:focus {
+  outline: none;
+  border-color: #1a8f89;
+  box-shadow: 0 0 0 3px rgba(32, 178, 170, 0.2);
+}
+
+/* Action Button Variations */
+.action-icon.edit:hover {
+  background: #e0f2fe;
+  color: #0284c7;
+}
+
+.action-icon.save {
+  color: #22c55e;
+  font-weight: bold;
+}
+
+.action-icon.save:hover {
+  background: #dcfce7;
+}
+
+.action-icon.cancel {
+  color: #ef4444;
+  font-weight: bold;
+}
+
+.action-icon.cancel:hover {
+  background: #fee2e2;
+}
+
+.action-icon.resend:hover {
+  background: #fef3c7;
+}
+
+.action-icon.responded:hover {
+  background: #e0e7ff;
+}
+
+.action-icon.not-interested:hover {
+  background: #f3f4f6;
+}
+
+/* Mini Spinner for Save Button */
+.mini-spinner {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(34, 197, 94, 0.3);
+  border-radius: 50%;
+  border-top-color: #22c55e;
+  animation: mini-spin 0.8s linear infinite;
+}
+
+@keyframes mini-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Status Badge Animation */
+.status-badge {
+  transition: all 0.3s ease;
+}
+
+/* Smooth row transition */
+.contacts-table tbody tr {
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Action buttons container improvements */
+.actions-col {
+  display: flex;
+  gap: 3px;
+  flex-wrap: nowrap;
+  justify-content: flex-start;
+}
+
+.action-icon {
+  min-width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-icon:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Editable Cell Styles */
+.editable-cell {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.editable-cell:hover {
+  background: #f0f9ff;
+}
+
+.cell-text {
+  display: block;
+  padding: 2px 4px;
+  border-radius: 4px;
+  transition: background-color 0.2s ease;
+}
+
+.editable-cell:hover .cell-text {
+  background: rgba(32, 178, 170, 0.1);
 }
