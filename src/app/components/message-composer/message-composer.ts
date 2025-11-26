@@ -20,6 +20,8 @@ export class MessageComposerComponent {
   readonly maleMessageLength = this.campaignService.maleMessageLength;
   readonly femaleMessageLength = this.campaignService.femaleMessageLength;
   readonly attachments = this.campaignService.attachments;
+  readonly templateName = this.campaignService.templateName;
+  readonly templateDescription = this.campaignService.templateDescription;
 
   readonly maxLength = 5000;
   isPreviewExpanded = true;
@@ -75,6 +77,10 @@ export class MessageComposerComponent {
 
   onFemaleMessageChange(value: string): void {
     this.campaignService.setFemaleMessage(value);
+  }
+
+  clearTemplateInfo(): void {
+    this.campaignService.clearTemplateInfo();
   }
 
   togglePreview(): void {

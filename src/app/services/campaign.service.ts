@@ -18,6 +18,8 @@ export class CampaignService {
     femaleMessage: '',
     attachments: []
   });
+  private templateNameSignal = signal<string>('');
+  private templateDescriptionSignal = signal<string>('');
   private progressSignal = signal<CampaignProgress>({
     selectedContacts: 10,
     sent: 0,
@@ -47,6 +49,8 @@ export class CampaignService {
   readonly message = this.messageSignal.asReadonly();
   readonly progress = this.progressSignal.asReadonly();
   readonly timing = this.timingSignal.asReadonly();
+  readonly templateName = this.templateNameSignal.asReadonly();
+  readonly templateDescription = this.templateDescriptionSignal.asReadonly();
 
   // Computed signals
   readonly maleMessage = computed(() => this.messageSignal().maleMessage);
@@ -161,5 +165,18 @@ export class CampaignService {
       maleMessage,
       femaleMessage: femaleMessage || maleMessage
     }));
+  }
+
+  setTemplateName(name: string): void {
+    this.templateNameSignal.set(name);
+  }
+
+  setTemplateDescription(description: string): void {
+    this.templateDescriptionSignal.set(description);
+  }
+
+  clearTemplateInfo(): void {
+    this.templateNameSignal.set('');
+    this.templateDescriptionSignal.set('');
   }
 }

@@ -18,6 +18,11 @@ export const AppConfig = {
       responded: '/Contacts', // POST /Contacts/{id}/responded
       resend: '/Contacts' // POST /Contacts/{id}/resend
     },
+    templates: {
+      base: '/CampaignTemplates',           // GET (list), POST (create)
+      byId: '/CampaignTemplates',           // GET, PUT, DELETE /CampaignTemplates/{id}
+      systemTemplate: '/CampaignTemplates/admin/system-template' // POST (admin only)
+    },
     messages: {
       send: '/Messages/send',
       templates: '/Messages/templates'
