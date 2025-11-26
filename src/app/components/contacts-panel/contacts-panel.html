@@ -99,7 +99,7 @@
           <th>NUMBER</th>
           <th>GENDER</th>
           <th>STATUS</th>
-          <th>ACTIONS</th>
+          <th style="min-width: 200px; width: 200px;">ACTIONS</th>
         </tr>
       </thead>
       <tbody>
@@ -118,8 +118,8 @@
                 <input
                   type="text"
                   class="edit-input"
-                  [value]="editForm().first_name"
-                  (input)="updateEditField('first_name', $any($event.target).value)"
+                  [value]="editForm().Name"
+                  (input)="updateEditField('Name', $any($event.target).value)"
                   (keydown.enter)="saveEdit()"
                   (keydown.escape)="cancelEdit()"
                   (click)="$event.stopPropagation()"
@@ -136,8 +136,8 @@
                 <input
                   type="text"
                   class="edit-input"
-                  [value]="editForm().arabic_name"
-                  (input)="updateEditField('arabic_name', $any($event.target).value)"
+                  [value]="editForm().ArabicName"
+                  (input)="updateEditField('ArabicName', $any($event.target).value)"
                   (keydown.enter)="saveEdit()"
                   (keydown.escape)="cancelEdit()"
                   (click)="$event.stopPropagation()"
@@ -153,8 +153,8 @@
                 <input
                   type="text"
                   class="edit-input"
-                  [value]="editForm().english_name"
-                  (input)="updateEditField('english_name', $any($event.target).value)"
+                  [value]="editForm().EnglishName"
+                  (input)="updateEditField('EnglishName', $any($event.target).value)"
                   (keydown.enter)="saveEdit()"
                   (keydown.escape)="cancelEdit()"
                   (click)="$event.stopPropagation()"
@@ -170,8 +170,8 @@
                 <input
                   type="text"
                   class="edit-input"
-                  [value]="editForm().formatted_phone"
-                  (input)="updateEditField('formatted_phone', $any($event.target).value)"
+                  [value]="editForm().Phone"
+                  (input)="updateEditField('Phone', $any($event.target).value)"
                   (keydown.enter)="saveEdit()"
                   (keydown.escape)="cancelEdit()"
                   (click)="$event.stopPropagation()"
@@ -187,7 +187,7 @@
                 <input
                   type="text"
                   class="edit-input gender-input"
-                  [value]="editForm().gender"
+                  [value]="editForm().Gender"
                   (input)="onGenderInput($any($event.target).value)"
                   (keydown.enter)="saveEdit()"
                   (keydown.escape)="cancelEdit()"
@@ -208,7 +208,7 @@
               </span>
             </td>
             <!-- Actions -->
-            <td class="actions-col">
+            <td class="actions-col" style="min-width: 200px; width: 200px;">
               @if (isEditing(contact.id) && isSaving()) {
                 <span class="mini-spinner"></span>
               }
@@ -245,11 +245,11 @@
     </div>
     <div class="page-size">
       <span>Per page:</span>
-      <select [value]="pageSize()" (change)="setPageSize($event)">
-        <option value="10">10</option>
-        <option value="25">25</option>
-        <option value="50">50</option>
-        <option value="100">100</option>
+      <select [ngModel]="pageSize()" (ngModelChange)="onPageSizeChange($event)">
+        <option [ngValue]="10">10</option>
+        <option [ngValue]="25">25</option>
+        <option [ngValue]="50">50</option>
+        <option [ngValue]="100">100</option>
       </select>
     </div>
   </div>

@@ -17,17 +17,17 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   private statisticsRefreshInterval: ReturnType<typeof setInterval> | null = null;
   private contactsRefreshInterval: ReturnType<typeof setInterval> | null = null;
 
-  // Expose signals to template
-  readonly contacts = this.contactsService.paginatedContacts;
+  // Expose signals to template - use paginatedContacts for display
+  readonly contacts = this.contactsService.paginatedContacts;  // Client-side paginated
   readonly statistics = this.contactsService.statistics;
   readonly selectedFilter = this.contactsService.selectedFilter;
   readonly isLoading = this.contactsService.isLoading;
   readonly isImporting = this.contactsService.isImporting;
-  readonly filteredContacts = this.contactsService.filteredContacts;
+  readonly filteredContacts = this.contactsService.filteredContacts;  // All filtered (for count)
   readonly currentPage = this.contactsService.currentPage;
   readonly pageSize = this.contactsService.pageSize;
   readonly totalPages = this.contactsService.totalPages;
-  readonly totalContacts = this.contactsService.totalContacts;
+  readonly totalContacts = this.contactsService.totalContacts;  // Filtered count
   readonly selectedCount = this.contactsService.selectedCount;
 
   readonly filters: ContactFilter[] = [
@@ -61,11 +61,11 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   // Inline editing state
   editingContactId = signal<number | null>(null);
   editForm = signal<UpdateContactRequest>({
-    first_name: '',
-    arabic_name: '',
-    english_name: '',
-    formatted_phone: '',
-    gender: ''
+    Name: '',
+    ArabicName: '',
+    EnglishName: '',
+    Phone: '',
+    Gender: ''
   });
   isSaving = signal<boolean>(false);
 
@@ -120,13 +120,15 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   }
 
   setPage(page: number): void {
-    if (page >= 1 && page <= this.totalPages()) {
-      this.contactsService.setPage(page);
-    }
+    this.contactsService.setPage(page);
   }
 
   setPageSize(event: Event): void {
     const size = +(event.target as HTMLSelectElement).value;
+    this.contactsService.setPageSize(size);
+  }
+
+  onPageSizeChange(size: number): void {
     this.contactsService.setPageSize(size);
   }
 
@@ -199,22 +201,22 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   startEdit(contact: Contact): void {
     this.editingContactId.set(contact.id);
     this.editForm.set({
-      first_name: contact.firstName,
-      arabic_name: contact.arabicName,
-      english_name: contact.englishName,
-      formatted_phone: contact.number,
-      gender: contact.gender === 'U' ? '' : contact.gender
+      Name: contact.firstName,
+      ArabicName: contact.arabicName,
+      EnglishName: contact.englishName,
+      Phone: contact.number,
+      Gender: contact.gender === 'U' ? '' : contact.gender
     });
   }
 
   cancelEdit(): void {
     this.editingContactId.set(null);
     this.editForm.set({
-      first_name: '',
-      arabic_name: '',
-      english_name: '',
-      formatted_phone: '',
-      gender: ''
+      Name: '',
+      ArabicName: '',
+      EnglishName: '',
+      Phone: '',
+      Gender: ''
     });
   }
 
@@ -248,7 +250,7 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
     const upper = value.toUpperCase();
     // Only accept M or F
     if (upper === 'M' || upper === 'F' || upper === '') {
-      this.updateEditField('gender', upper as 'M' | 'F' | '');
+      this.updateEditField('Gender', upper);
     }
   }
 

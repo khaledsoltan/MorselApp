@@ -30,13 +30,13 @@ export type ContactFilter =
   | 'NotInt'
   | 'Failed';
 
-// Request model for updating a contact (matches API snake_case)
+// Request model for updating a contact (matches API PascalCase)
 export interface UpdateContactRequest {
-  first_name: string;
-  arabic_name: string;
-  english_name: string;
-  formatted_phone: string;
-  gender: 'M' | 'F' | '';
+  Name: string;
+  ArabicName: string;
+  EnglishName: string;
+  Phone: string;
+  Gender: string;
 }
 
 // Response model for contact operations
