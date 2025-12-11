@@ -2,7 +2,56 @@
   <!-- Header -->
   <div class="panel-header">
     <h3>Contacts List</h3>
+    @if (selectedCount() > 0) {
+      <span class="selection-badge">
+        {{ selectedCount() }} selected
+      </span>
+    }
   </div>
+
+  <!-- Selection Bar - Shows when contacts are selected -->
+  @if (selectedCount() > 0) {
+    <div class="selection-bar">
+      <div class="selection-info">
+        <span class="selection-icon">OK</span>
+        <span><strong>{{ selectedCount() }}</strong> contacts selected</span>
+        @if (filteredSelectedCount() !== selectedCount()) {
+          <span class="selection-detail">({{ filteredSelectedCount() }} in current filter)</span>
+        }
+      </div>
+      <div class="selection-actions">
+        <button class="btn btn-sm btn-danger" (click)="confirmBulkDelete()" [disabled]="isDeleting()">
+          @if (isDeleting()) {
+            <span class="btn-spinner"></span> Deleting...
+          } @else {
+            Delete Selected
+          }
+        </button>
+        <button class="btn btn-sm btn-outline" (click)="clearSelection()">
+          Clear Selection
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Delete Confirmation Modal -->
+  @if (showDeleteConfirm()) {
+    <div class="modal-overlay" (click)="cancelBulkDelete()">
+      <div class="modal-content" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h4>Confirm Delete</h4>
+        </div>
+        <div class="modal-body">
+          <p>Are you sure you want to delete <strong>{{ selectedCount() }}</strong> contacts?</p>
+          <p class="warning-text">This action cannot be undone.</p>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" (click)="cancelBulkDelete()">Cancel</button>
+          <button class="btn btn-danger" (click)="bulkDeleteContacts()">Delete</button>
+        </div>
+      </div>
+    </div>
+  }
 
   <!-- Action Buttons -->
   <div class="action-buttons">
@@ -33,10 +82,6 @@
         <span class="stat-value orange">{{ statistics().pending }}</span>
       </div>
       <div class="stat-box">
-        <span class="stat-label">Sending</span>
-        <span class="stat-value yellow">{{ statistics().sending }}</span>
-      </div>
-      <div class="stat-box">
         <span class="stat-label">Sent</span>
         <span class="stat-value green">{{ statistics().sent }}</span>
       </div>
@@ -44,9 +89,18 @@
         <span class="stat-label">Delivered</span>
         <span class="stat-value teal">{{ statistics().delivered }}</span>
       </div>
-      <div class="stat-box">
+      <div class="stat-box clickable" (click)="resendAllFailed()" [class.disabled]="isResendingAllFailed() || statistics().failed === 0" title="Click to resend all failed contacts">
         <span class="stat-label">Failed</span>
-        <span class="stat-value red">{{ statistics().failed }}</span>
+        <span class="stat-value red">
+          @if (isResendingAllFailed()) {
+            <span class="mini-spinner"></span>
+          } @else {
+            {{ statistics().failed }}
+          }
+        </span>
+        @if (statistics().failed > 0) {
+          <span class="resend-hint">🔄 Click to resend</span>
+        }
       </div>
       <div class="stat-box">
         <span class="stat-label">Issues</span>
@@ -87,11 +141,37 @@
       <thead>
         <tr>
           <th class="checkbox-col">
-            <input
-              type="checkbox"
-              [checked]="selectAllChecked"
-              (change)="toggleSelectAll()"
-            />
+            <div class="checkbox-wrapper" (click)="$event.stopPropagation()">
+              <input
+                type="checkbox"
+                [checked]="allVisibleSelected"
+                [indeterminate]="someVisibleSelected"
+                (change)="toggleSelectAll()"
+                class="header-checkbox"
+              />
+              <button class="checkbox-dropdown-btn" (click)="toggleSelectOptions(); $event.stopPropagation()">
+                <span class="dropdown-arrow">v</span>
+              </button>
+              @if (showSelectOptions) {
+                <div class="checkbox-dropdown" (click)="$event.stopPropagation()">
+                  <button class="dropdown-item" (click)="selectAllVisible()">
+                    Select page ({{ contacts().length }})
+                  </button>
+                  <button class="dropdown-item" (click)="selectAllFiltered()">
+                    Select all filtered ({{ totalContacts() }})
+                  </button>
+                  <button class="dropdown-item" (click)="deselectAllVisible()">
+                    Deselect page
+                  </button>
+                  @if (selectedCount() > 0) {
+                    <div class="dropdown-divider"></div>
+                    <button class="dropdown-item danger" (click)="clearSelection()">
+                      Clear all selection ({{ selectedCount() }})
+                    </button>
+                  }
+                </div>
+              }
+            </div>
           </th>
           <th>FIRST NAME</th>
           <th>ARABIC NAME</th>
@@ -104,12 +184,14 @@
       </thead>
       <tbody>
         @for (contact of contacts(); track contact.id) {
-          <tr [class.editing-row]="isEditing(contact.id)">
+          <tr [class.editing-row]="isEditing(contact.id)" [class.selected-row]="contact.selected">
             <td class="checkbox-col">
               <input
                 type="checkbox"
                 [checked]="contact.selected"
+                [disabled]="contact.status !== 'Pending'"
                 (change)="toggleSelect(contact.id)"
+                [title]="contact.status !== 'Pending' ? 'Only Pending contacts can be selected' : 'Select for campaign'"
               />
             </td>
             <!-- First Name - Click to edit -->

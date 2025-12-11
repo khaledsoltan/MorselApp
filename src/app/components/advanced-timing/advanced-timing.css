@@ -285,3 +285,27 @@
   background: #f8fafc;
   border-color: #20b2aa;
 }
+
+/* Always On Badge */
+.always-on-badge {
+  background: #22c55e;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 10px;
+  font-weight: 600;
+  margin-left: 8px;
+}
+
+/* Precision Row */
+.precision-row {
+  margin-bottom: 15px;
+}
+
+.precision-row .precision-select {
+  justify-content: flex-start;
+}
+
+.precision-row .precision-select select {
+  min-width: 100px;
+}

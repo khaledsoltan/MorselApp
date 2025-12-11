@@ -24,37 +24,38 @@ export class AdvancedTimingComponent {
   }
 
   updateDelayMin(value: number): void {
-    this.campaignService.updateTiming({ messageDelayMin: value });
+    // Enforce minimum 30 seconds
+    const validValue = Math.max(30, value || 30);
+    this.campaignService.updateTiming({ messageDelayMin: validValue });
   }
 
   updateDelayMax(value: number): void {
-    this.campaignService.updateTiming({ messageDelayMax: value });
-  }
-
-  toggleRandomBreaks(): void {
-    const current = this.timing().randomBreaksEnabled;
-    this.campaignService.updateTiming({ randomBreaksEnabled: !current });
+    // Enforce minimum 30 seconds
+    const validValue = Math.max(30, value || 30);
+    this.campaignService.updateTiming({ messageDelayMax: validValue });
   }
 
   updateMessagesMin(value: number): void {
-    this.campaignService.updateTiming({ messagesCountMin: value });
+    const validValue = Math.max(1, value || 1);
+    this.campaignService.updateTiming({ messagesCountMin: validValue });
   }
 
   updateMessagesMax(value: number): void {
-    this.campaignService.updateTiming({ messagesCountMax: value });
+    // Enforce maximum 35 messages
+    const validValue = Math.min(35, Math.max(1, value || 1));
+    this.campaignService.updateTiming({ messagesCountMax: validValue });
   }
 
   updateBreakMin(value: number): void {
-    this.campaignService.updateTiming({ breakDurationMin: value });
+    // Enforce minimum 3 minutes
+    const validValue = Math.max(3, value || 3);
+    this.campaignService.updateTiming({ breakDurationMin: validValue });
   }
 
   updateBreakMax(value: number): void {
-    this.campaignService.updateTiming({ breakDurationMax: value });
-  }
-
-  toggleDecimalRandom(): void {
-    const current = this.timing().decimalRandomEnabled;
-    this.campaignService.updateTiming({ decimalRandomEnabled: !current });
+    // Enforce minimum 3 minutes
+    const validValue = Math.max(3, value || 3);
+    this.campaignService.updateTiming({ breakDurationMax: validValue });
   }
 
   updatePrecision(value: number): void {

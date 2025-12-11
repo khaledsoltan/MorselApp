@@ -23,6 +23,9 @@
           </svg>
         </div>
         <span class="user-email">{{ user()?.email || 'Guest' }}</span>
+        @if (loaderService.isLoading()) {
+          <div class="navbar-spinner"></div>
+        }
       </div>
       <button class="logout-btn" (click)="logout()">
         Logout

@@ -245,6 +245,7 @@ export class TemplatesService {
     const request: CreateCampaignTemplateRequest = {
       name: template.title,
       description: '',
+      content: template.maleMessage || template.content,
       maleContent: template.maleMessage || template.content,
       femaleContent: template.femaleMessage || template.content
     };

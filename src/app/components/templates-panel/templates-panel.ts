@@ -68,24 +68,25 @@ export class TemplatesPanelComponent implements OnInit {
   }
 
   private applyTemplate(template: Template): void {
-    // Set template name and description
-    this.campaignService.setTemplateName(template.title);
-    this.campaignService.setTemplateDescription(template.description || '');
+    const maleMsg = template.maleMessage || template.content || '';
+    const femaleMsg = template.femaleMessage || template.maleMessage || template.content || '';
+    const description = template.description || '';
 
-    // Apply male and female messages to campaign
-    if (template.maleMessage) {
-      this.campaignService.setMaleMessage(template.maleMessage);
-    }
-    if (template.femaleMessage) {
-      this.campaignService.setFemaleMessage(template.femaleMessage);
-    }
-    // Fallback: use content for both if specific messages not available
-    if (!template.maleMessage && !template.femaleMessage) {
-      this.campaignService.applyTemplate(template.content);
+    // If user template, enable edit mode
+    if (template.type === 'user') {
+      this.campaignService.loadTemplateForEdit(template.id, template.title, description, maleMsg, femaleMsg);
+      this.toastService.info(`Editing template: ${template.title}`);
+    } else {
+      // System template - just load without edit mode
+      this.campaignService.setTemplateName(template.title);
+      this.campaignService.setTemplateDescription(description);
+      this.campaignService.setMaleMessage(maleMsg);
+      this.campaignService.setFemaleMessage(femaleMsg);
+      this.campaignService.setEditingTemplateId(null);
+      this.toastService.success('Template loaded successfully');
     }
 
     this.templateSelected.emit(template);
-    this.toastService.success('Template loaded successfully');
   }
 
   // Open save template modal - pre-fill with current campaign messages
@@ -129,6 +130,7 @@ export class TemplatesPanelComponent implements OnInit {
     const request: CreateCampaignTemplateRequest = {
       name: form.name.trim(),
       description: form.description.trim(),
+      content: form.maleContent || form.femaleContent || '',
       maleContent: form.maleContent || '',
       femaleContent: form.femaleContent || form.maleContent || ''
     };

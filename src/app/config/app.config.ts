@@ -1,7 +1,29 @@
+// Check if running in Electron
+const isElectron = !!(window as any).electronAPI;
+
+// Get base URLs based on environment
+const getApiBaseUrl = () => {
+  if (isElectron) {
+    return 'http://localhost:7000/api';
+  }
+  return '/api';
+};
+
+const getWhatsAppApiBaseUrl = () => {
+  if (isElectron) {
+    return 'http://localhost:5036/api';
+  }
+  return '/whatsapp-api';
+};
+
 export const AppConfig = {
+  // Environment
+  isElectron,
+
   // API Base URLs
   api: {
-    baseUrl: '/api',
+    baseUrl: getApiBaseUrl(),
+    whatsappBaseUrl: getWhatsAppApiBaseUrl(),
     auth: {
       login: '/Auth/login',
       logout: '/Auth/logout',
@@ -16,7 +38,8 @@ export const AppConfig = {
       delete: '/Contacts', // DELETE /Contacts/{id}
       notInterested: '/Contacts', // POST /Contacts/{id}/not-interested
       responded: '/Contacts', // POST /Contacts/{id}/responded
-      resend: '/Contacts' // POST /Contacts/{id}/resend
+      resend: '/Contacts', // POST /Contacts/{id}/resend
+      resendAllFailed: '/Contacts/resend-all-failed' // POST - resend all failed contacts
     },
     templates: {
       base: '/CampaignTemplates',           // GET (list), POST (create)
@@ -31,6 +54,20 @@ export const AppConfig = {
       start: '/Campaign/start',
       stop: '/Campaign/stop',
       status: '/Campaign/status'
+    },
+    whatsapp: {
+      status: '/WhatsApp/status',
+      init: '/WhatsApp/init',
+      send: '/WhatsApp/send',
+      sendBulk: '/WhatsApp/send-bulk',
+      close: '/WhatsApp/close',
+      bulk: {
+        start: '/WhatsApp/bulk/start',
+        status: '/WhatsApp/bulk/status',
+        pause: '/WhatsApp/bulk/pause',
+        resume: '/WhatsApp/bulk/resume',
+        stop: '/WhatsApp/bulk/stop'
+      }
     }
   },
 
@@ -38,12 +75,14 @@ export const AppConfig = {
   storage: {
     apiKey: 'wapp_api_key',
     user: 'wapp_user',
-    rememberMe: 'wapp_remember_me'
+    rememberMe: 'wapp_remember_me',
+    browserType: 'wapp_browser_type'
   },
 
   // App Settings
   settings: {
     maxMessageLength: 5000,
-    defaultPageSize: 10
+    defaultPageSize: 10,
+    bulkStatusPollingInterval: 2000 // Poll bulk status every 2 seconds
   }
 };

@@ -7,7 +7,9 @@ export const loaderInterceptor: HttpInterceptorFn = (req, next) => {
   const loaderService = inject(LoaderService);
 
   // Skip loader for certain requests if needed
-  const skipLoader = req.headers.has('X-Skip-Loader');
+  const skipLoader = req.headers.has('X-Skip-Loader') ||
+    req.url.includes('/whatsapp/') ||
+    req.url.includes(':5111/');
 
   if (!skipLoader) {
     loaderService.show();

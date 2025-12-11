@@ -52,46 +52,160 @@
     </div>
   }
 
+  <!-- Template Title & Description -->
+  <div class="template-title-section">
+    <input
+      type="text"
+      class="template-title-input"
+      placeholder="Enter template title..."
+      [value]="templateName()"
+      (input)="onTemplateTitleChange($any($event.target).value)"
+    />
+    <input
+      type="text"
+      class="template-description-input"
+      placeholder="Enter template description (optional)..."
+      [value]="templateDescription()"
+      (input)="onTemplateDescriptionChange($any($event.target).value)"
+    />
+  </div>
+
   <!-- Male Message -->
-  <div class="message-box">
+  <div class="message-box" [class.invalid]="maleMessage() && !maleValidation().isValid">
     <div class="message-header male">
       <span class="header-icon">♂</span>
       <span>Male Message</span>
+      @if (maleMessage()) {
+        <span class="validation-badge" [class.valid]="maleValidation().isValid" [class.invalid]="!maleValidation().isValid">
+          {{ maleValidation().isValid ? '✓' : '!' }}
+        </span>
+      }
     </div>
     <div class="message-body">
       <textarea
+        #maleTextarea
         class="message-textarea"
+        [class.textarea-invalid]="maleMessage() && !maleValidation().isValid"
         placeholder="...Type message for male contacts"
         [value]="maleMessage()"
         (input)="onMaleMessageChange($any($event.target).value)"
+        (focus)="onMaleTextareaFocus($event)"
+        (click)="saveCursorPosition('male')"
+        (keyup)="saveCursorPosition('male')"
         [attr.maxlength]="maxLength"
+        dir="rtl"
       ></textarea>
-      <span class="char-count">{{ maleMessageLength() }}/{{ maxLength }}</span>
+      <div class="message-footer">
+        <span class="char-count">{{ maleMessageLength() }}/{{ maxLength }}</span>
+        @if (maleMessage()) {
+          <span class="placeholder-count" [class.valid]="maleValidation().emptyPlaceholderCount >= requiredOtherPlaceholders">
+            {{ '{' }}..{{ '}' }} {{ maleValidation().emptyPlaceholderCount }}/{{ requiredOtherPlaceholders }}
+          </span>
+          <span class="name-var-indicator" [class.valid]="maleValidation().hasArabicName || maleValidation().hasEnglishName">
+            @if (maleValidation().hasArabicName) {
+              <span>{{ '{' }}arabic_name{{ '}' }}</span>
+            }
+            @if (maleValidation().hasArabicName && maleValidation().hasEnglishName) {
+              <span> </span>
+            }
+            @if (maleValidation().hasEnglishName) {
+              <span>{{ '{' }}english_name{{ '}' }}</span>
+            }
+            @if (!maleValidation().hasArabicName && !maleValidation().hasEnglishName) {
+              <span>No name var</span>
+            }
+          </span>
+        }
+      </div>
+      @if (maleMessage() && !maleValidation().isValid) {
+        <div class="validation-errors">
+          @for (error of maleValidation().errors; track error) {
+            <span class="error-item">{{ error }}</span>
+          }
+        </div>
+      }
     </div>
   </div>
 
   <!-- Female Message -->
-  <div class="message-box">
+  <div class="message-box" [class.invalid]="femaleMessage() && !femaleValidation().isValid">
     <div class="message-header female">
       <span class="header-icon">♀</span>
       <span>Female Message</span>
+      @if (femaleMessage()) {
+        <span class="validation-badge" [class.valid]="femaleValidation().isValid" [class.invalid]="!femaleValidation().isValid">
+          {{ femaleValidation().isValid ? '✓' : '!' }}
+        </span>
+      }
     </div>
     <div class="message-body">
       <textarea
+        #femaleTextarea
         class="message-textarea"
+        [class.textarea-invalid]="femaleMessage() && !femaleValidation().isValid"
         placeholder="...Type message for female contacts"
         [value]="femaleMessage()"
         (input)="onFemaleMessageChange($any($event.target).value)"
+        (focus)="onFemaleTextareaFocus($event)"
+        (click)="saveCursorPosition('female')"
+        (keyup)="saveCursorPosition('female')"
         [attr.maxlength]="maxLength"
+        dir="rtl"
       ></textarea>
-      <span class="char-count">{{ femaleMessageLength() }}/{{ maxLength }}</span>
+      <div class="message-footer">
+        <span class="char-count">{{ femaleMessageLength() }}/{{ maxLength }}</span>
+        @if (femaleMessage()) {
+          <span class="placeholder-count" [class.valid]="femaleValidation().emptyPlaceholderCount >= requiredOtherPlaceholders">
+            {{ '{' }}..{{ '}' }} {{ femaleValidation().emptyPlaceholderCount }}/{{ requiredOtherPlaceholders }}
+          </span>
+          <span class="name-var-indicator" [class.valid]="femaleValidation().hasArabicName || femaleValidation().hasEnglishName">
+            @if (femaleValidation().hasArabicName) {
+              <span>{{ '{' }}arabic_name{{ '}' }}</span>
+            }
+            @if (femaleValidation().hasArabicName && femaleValidation().hasEnglishName) {
+              <span> </span>
+            }
+            @if (femaleValidation().hasEnglishName) {
+              <span>{{ '{' }}english_name{{ '}' }}</span>
+            }
+            @if (!femaleValidation().hasArabicName && !femaleValidation().hasEnglishName) {
+              <span>No name var</span>
+            }
+          </span>
+        }
+      </div>
+      @if (femaleMessage() && !femaleValidation().isValid) {
+        <div class="validation-errors">
+          @for (error of femaleValidation().errors; track error) {
+            <span class="error-item">{{ error }}</span>
+          }
+        </div>
+      }
     </div>
   </div>
 
+  <!-- Warning if both messages are the same -->
+  @if (messagesAreSame()) {
+    <div class="validation-errors" style="margin-top: 10px; padding: 10px; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px;">
+      <span class="error-item" style="color: #92400e;">⚠️ Male and Female messages are identical. They must be different or use only one message field.</span>
+    </div>
+  }
+
   <!-- Save as Template Button -->
   <div class="save-template-wrapper">
-    <button class="save-template-btn" (click)="saveAsTemplate()">
-      <span>💾</span> Save as Template
+    @if (isEditing()) {
+      <button class="cancel-edit-btn" (click)="cancelEdit()">
+        <span>✕</span> Cancel
+      </button>
+    }
+    <button class="save-template-btn" (click)="saveAsTemplate()" [disabled]="isSavingTemplate()">
+      @if (isSavingTemplate()) {
+        <span class="btn-spinner"></span> Saving...
+      } @else if (isEditing()) {
+        <span>💾</span> Update Template
+      } @else {
+        <span>💾</span> Save as Template
+      }
     </button>
   </div>
 
@@ -114,7 +228,7 @@
           </div>
           <div class="preview-bubble">
             <div class="bubble-content">
-              {{ maleMessage() || sampleMalePreview }}
+              {{ malePreviewProcessed() }}
             </div>
             <span class="bubble-heart">❤️</span>
           </div>
@@ -127,7 +241,7 @@
           </div>
           <div class="preview-bubble">
             <div class="bubble-content">
-              {{ femaleMessage() || sampleFemalePreview }}
+              {{ femalePreviewProcessed() }}
             </div>
             <span class="bubble-heart">❤️</span>
           </div>

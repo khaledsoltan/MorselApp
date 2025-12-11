@@ -43,6 +43,19 @@ export class ContactsService {
   readonly isLoading = this.isLoadingSignal.asReadonly();
   readonly isImporting = this.isImportingSignal.asReadonly();
 
+  // Status priority order for sorting (lower number = higher priority)
+  private readonly statusPriority: Record<string, number> = {
+    'Pending': 1,
+    'HasIssues': 2,
+    'NotValid': 3,
+    'Failed': 4,
+    'Responded': 5,
+    'Delivered': 6,
+    'NotInterested': 7,
+    'Sent': 8,
+    'Blocked': 9
+  };
+
   // Computed: Filter contacts locally based on selected filter
   readonly filteredContacts = computed<Contact[]>(() => {
     let contacts = this.allContactsSignal();
@@ -76,6 +89,21 @@ export class ContactsService {
         c.number.includes(search)
       );
     }
+
+    // Sort by status priority (Pending first, then HasIssues, Failed, Responded, Delivered, NotInterested)
+    // Secondary sort by ID descending (newest/latest imported first within each status group)
+    contacts = [...contacts].sort((a, b) => {
+      const priorityA = this.statusPriority[a.status] ?? 99;
+      const priorityB = this.statusPriority[b.status] ?? 99;
+
+      // First sort by status priority
+      if (priorityA !== priorityB) {
+        return priorityA - priorityB;
+      }
+
+      // Then sort by ID descending (higher ID = newer import = shows first)
+      return b.id - a.id;
+    });
 
     return contacts;
   });
@@ -135,13 +163,14 @@ export class ContactsService {
       sent: contacts.filter(c => c.status === 'Sent').length,
       delivered: contacts.filter(c => c.status === 'Delivered').length,
       failed: contacts.filter(c => c.status === 'Failed').length,
-      issues: contacts.filter(c => c.status === 'NotValid').length,
+      issues: contacts.filter(c => c.status === 'NotValid' || c.status === 'HasIssues').length,
       blocked: 0,
       responded: contacts.filter(c => c.status === 'Responded').length,
       notInterested: contacts.filter(c => c.status === 'NotInterested').length
     };
   });
 
+  // Selected contacts - maintain table display order (as received from backend)
   readonly selectedContacts = computed<Contact[]>(() => {
     return this.allContactsSignal().filter(c => c.selected);
   });
@@ -175,21 +204,64 @@ export class ContactsService {
 
   toggleSelect(contactId: number): void {
     this.allContactsSignal.update(contacts =>
-      contacts.map(c =>
-        c.id === contactId ? { ...c, selected: !c.selected } : c
-      )
+      contacts.map(c => {
+        if (c.id !== contactId) return c;
+        // Only Pending contacts can be selected
+        if (c.status !== 'Pending' && !c.selected) return c;
+        return { ...c, selected: !c.selected };
+      })
     );
   }
 
-  selectAll(selected: boolean): void {
-    // Only select/deselect contacts that are currently visible (filtered + paginated)
+  // Select/deselect only visible (paginated) contacts
+  // Only Pending contacts can be selected for campaigns
+  selectAllVisible(selected: boolean): void {
     const visibleIds = new Set(this.paginatedContacts().map(c => c.id));
     this.allContactsSignal.update(contacts =>
-      contacts.map(c =>
-        visibleIds.has(c.id) ? { ...c, selected } : c
-      )
+      contacts.map(c => {
+        if (!visibleIds.has(c.id)) return c;
+        // Only Pending contacts can be selected
+        if (selected && c.status !== 'Pending') return c;
+        return { ...c, selected };
+      })
     );
   }
+
+  // Select/deselect all filtered contacts (all pages)
+  // Only Pending contacts can be selected for campaigns
+  selectAllFiltered(selected: boolean): void {
+    const filteredIds = new Set(this.filteredContacts().map(c => c.id));
+    this.allContactsSignal.update(contacts =>
+      contacts.map(c => {
+        if (!filteredIds.has(c.id)) return c;
+        // Only Pending contacts can be selected
+        if (selected && c.status !== 'Pending') return c;
+        return { ...c, selected };
+      })
+    );
+  }
+
+  // Clear all selections
+  clearSelection(): void {
+    this.allContactsSignal.update(contacts =>
+      contacts.map(c => ({ ...c, selected: false }))
+    );
+  }
+
+  // Legacy method for backward compatibility
+  selectAll(selected: boolean): void {
+    this.selectAllVisible(selected);
+  }
+
+  // Get count of selected contacts in current visible page
+  readonly visibleSelectedCount = computed<number>(() => {
+    return this.paginatedContacts().filter(c => c.selected).length;
+  });
+
+  // Get count of selected contacts in filtered list
+  readonly filteredSelectedCount = computed<number>(() => {
+    return this.filteredContacts().filter(c => c.selected).length;
+  });
 
   updateContactStatus(contactId: number, status: Contact['status']): void {
     this.allContactsSignal.update(contacts =>
@@ -231,6 +303,13 @@ export class ContactsService {
   fetchContacts(): void {
     this.isLoadingSignal.set(true);
 
+    // Preserve current selection state before fetching
+    const selectedIds = new Set(
+      this.allContactsSignal()
+        .filter(c => c.selected)
+        .map(c => c.id)
+    );
+
     // Request a large page size to get all contacts, or no pagination at all
     const params = new HttpParams()
       .set('page', '1')
@@ -240,15 +319,16 @@ export class ContactsService {
       .subscribe({
         next: (response) => {
           // Map API response fields to UI Contact model
+          // Preserve selection state for existing contacts
           const contacts: Contact[] = response.contacts.map(c => ({
             id: c.id,
             firstName: c.first_name,
             arabicName: c.arabic_name,
             englishName: c.english_name,
             number: c.formatted_phone,
-            gender: c.gender,
-            status: c.status as Contact['status'],
-            selected: false,
+            gender: this.normalizeGender(c.gender), // Normalize to uppercase M/F/U
+            status: this.mapStatus(c.status),
+            selected: selectedIds.has(c.id), // Preserve selection!
             issueDescription: c.issue_description,
             sendAttemptCount: c.send_attempt_count
           }));
@@ -313,7 +393,7 @@ export class ContactsService {
                   arabicName: data.ArabicName,
                   englishName: data.EnglishName,
                   number: data.Phone,
-                  gender: (data.Gender === 'M' || data.Gender === 'F' ? data.Gender : 'U') as 'M' | 'F' | 'U'
+                  gender: this.normalizeGender(data.Gender) // Normalize to uppercase M/F/U
                 }
               : c
           )
@@ -344,6 +424,52 @@ export class ContactsService {
         return throwError(() => error);
       })
     );
+  }
+
+  // Bulk delete contacts - sends individual delete requests
+  deleteContacts(contactIds: number[]): Observable<{ success: boolean; deleted: number; failed: number }> {
+    return new Observable(observer => {
+      let deleted = 0;
+      let failed = 0;
+      let completed = 0;
+      const total = contactIds.length;
+
+      if (total === 0) {
+        observer.next({ success: true, deleted: 0, failed: 0 });
+        observer.complete();
+        return;
+      }
+
+      // Send all delete requests in parallel
+      contactIds.forEach(id => {
+        this.http.delete<any>(
+          `${this.API_URL}${AppConfig.api.contacts.delete}/${id}`
+        ).subscribe({
+          next: () => {
+            deleted++;
+            completed++;
+            // Remove from local state immediately
+            this.allContactsSignal.update(contacts =>
+              contacts.filter(c => c.id !== id)
+            );
+            if (completed === total) {
+              this.fetchStatistics();
+              observer.next({ success: failed === 0, deleted, failed });
+              observer.complete();
+            }
+          },
+          error: () => {
+            failed++;
+            completed++;
+            if (completed === total) {
+              this.fetchStatistics();
+              observer.next({ success: failed === 0, deleted, failed });
+              observer.complete();
+            }
+          }
+        });
+      });
+    });
   }
 
   // Mark contact as not interested
@@ -407,5 +533,69 @@ export class ContactsService {
         return throwError(() => error);
       })
     );
+  }
+
+  // Resend all failed contacts (bulk reset to pending)
+  resendAllFailed(): Observable<{ message: string; resent_count: number }> {
+    return this.http.post<{ message: string; resent_count: number }>(
+      `${this.API_URL}${AppConfig.api.contacts.resendAllFailed}`,
+      {}
+    ).pipe(
+      tap((response) => {
+        // Update local state - change all Failed contacts to Pending
+        this.allContactsSignal.update(contacts =>
+          contacts.map(c =>
+            c.status === 'Failed' ? { ...c, status: 'Pending' as const } : c
+          )
+        );
+        this.fetchStatistics();
+      }),
+      catchError(error => {
+        console.error('Error resending all failed contacts:', error);
+        return throwError(() => error);
+      })
+    );
+  }
+
+  // Map status from API (can be string or number) to ContactStatus string
+  private mapStatus(status: string | number): Contact['status'] {
+    // If it's already a valid string status, return it
+    if (typeof status === 'string') {
+      // Convert 'Sending' to 'Failed' - stuck in sending means it failed
+      if (status === 'Sending') {
+        return 'Failed';
+      }
+      const validStatuses = ['Pending', 'Sent', 'Delivered', 'Failed', 'NotValid', 'HasIssues', 'Blocked', 'NotInterested', 'Responded'];
+      if (validStatuses.includes(status)) {
+        return status as Contact['status'];
+      }
+    }
+
+    // Map numeric status to string (matches backend ContactStatus enum)
+    // Status 1 (Sending) is mapped to 'Failed' - stuck in sending means it failed
+    const statusMap: Record<number, Contact['status']> = {
+      0: 'Pending',
+      1: 'Failed',    // Changed from 'Sending' to 'Failed'
+      2: 'Sent',
+      3: 'Delivered',
+      4: 'Failed',
+      5: 'NotValid',
+      6: 'HasIssues',
+      7: 'Blocked',
+      8: 'NotInterested',
+      9: 'Responded'
+    };
+
+    const numStatus = typeof status === 'number' ? status : parseInt(status, 10);
+    return statusMap[numStatus] || 'Pending';
+  }
+
+  // Normalize gender to uppercase M/F/U (handles lowercase m/f and any other values)
+  private normalizeGender(gender: string | null | undefined): 'M' | 'F' | 'U' {
+    if (!gender) return 'U';
+    const upper = gender.toUpperCase().trim();
+    if (upper === 'M' || upper === 'MALE') return 'M';
+    if (upper === 'F' || upper === 'FEMALE') return 'F';
+    return 'U';
   }
 }

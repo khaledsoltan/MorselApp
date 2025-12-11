@@ -6,7 +6,7 @@ import {
   CampaignProgressComponent,
   AdvancedTimingComponent
 } from '../components';
-import { AuthService } from '../services';
+import { AuthService, LoaderService } from '../services';
 
 @Component({
   selector: 'app-home',
@@ -22,6 +22,7 @@ import { AuthService } from '../services';
 })
 export class Home {
   private authService = inject(AuthService);
+  loaderService = inject(LoaderService);
 
   readonly user = this.authService.user;
 

@@ -17,8 +17,10 @@ export type ContactStatus =
   | 'Delivered'
   | 'Failed'
   | 'NotValid'
-  | 'Responded'
-  | 'NotInterested';
+  | 'HasIssues'
+  | 'Blocked'
+  | 'NotInterested'
+  | 'Responded';
 
 export type ContactFilter =
   | 'All'

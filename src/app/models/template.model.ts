@@ -39,16 +39,18 @@ export interface ApiCampaignTemplate {
 export interface CreateCampaignTemplateRequest {
   name: string;
   description?: string;
-  maleContent: string;
-  femaleContent: string;
+  content: string;
+  maleContent?: string;
+  femaleContent?: string;
 }
 
 // Request to update a template
 export interface UpdateCampaignTemplateRequest {
   name: string;
   description?: string;
-  maleContent: string;
-  femaleContent: string;
+  content: string;
+  maleContent?: string;
+  femaleContent?: string;
 }
 
 // Legacy Template interface for backward compatibility

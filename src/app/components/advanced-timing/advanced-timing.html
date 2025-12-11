@@ -20,12 +20,13 @@
         </h4>
         <div class="inputs-row">
           <div class="input-group">
-            <label>Min (الحد الأدنى)</label>
+            <label>Min (الحد الأدنى) - Min 30</label>
             <div class="input-with-unit">
               <input
                 type="number"
                 [value]="timing().messageDelayMin"
                 (input)="updateDelayMin($any($event.target).valueAsNumber)"
+                min="30"
               />
               <span class="unit">ثانية</span>
             </div>
@@ -38,6 +39,7 @@
                 type="number"
                 [value]="timing().messageDelayMax"
                 (input)="updateDelayMax($any($event.target).valueAsNumber)"
+                min="30"
               />
               <span class="unit">ثانية</span>
             </div>
@@ -45,105 +47,92 @@
         </div>
         <div class="info-box">
           <span class="info-icon">ℹ</span>
-          التأخير العشوائي بين كل رسالة (مثال: 32.7 ث، 54.3 ث، 43.9 ث)
+          التأخير العشوائي بين كل رسالة (الحد الأدنى 30 ثانية)
         </div>
       </div>
 
-      <!-- Random Breaks -->
+      <!-- Random Breaks (Always Enabled) -->
       <div class="timing-section">
-        <div class="section-header">
-          <h4 class="section-title">
-            <span class="section-icon">💬</span>
-            Random Breaks
-            <span class="section-arabic">فترات الراحة العشوائية</span>
-          </h4>
-          <label class="toggle-switch">
-            <input
-              type="checkbox"
-              [checked]="timing().randomBreaksEnabled"
-              (change)="toggleRandomBreaks()"
-            />
-            <span class="slider"></span>
-          </label>
+        <h4 class="section-title">
+          <span class="section-icon">💬</span>
+          Random Breaks
+          <span class="section-arabic">فترات الراحة العشوائية</span>
+          <span class="always-on-badge">Always On</span>
+        </h4>
+
+        <div class="inputs-row">
+          <div class="input-group">
+            <label>Min (عدد الرسائل)</label>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                [value]="timing().messagesCountMin"
+                (input)="updateMessagesMin($any($event.target).valueAsNumber)"
+                min="1"
+              />
+              <span class="unit">رسالة</span>
+            </div>
+          </div>
+          <span class="range-arrow">↔</span>
+          <div class="input-group">
+            <label>Max (عدد الرسائل) - Max 35</label>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                [value]="timing().messagesCountMax"
+                (input)="updateMessagesMax($any($event.target).valueAsNumber)"
+                min="1"
+                max="35"
+              />
+              <span class="unit">رسالة</span>
+            </div>
+          </div>
         </div>
 
-        @if (timing().randomBreaksEnabled) {
-          <div class="inputs-row">
-            <div class="input-group">
-              <label>Min (عدد الرسائل)</label>
-              <div class="input-with-unit">
-                <input
-                  type="number"
-                  [value]="timing().messagesCountMin"
-                  (input)="updateMessagesMin($any($event.target).valueAsNumber)"
-                />
-                <span class="unit">رسالة</span>
-              </div>
-            </div>
-            <span class="range-arrow">↔</span>
-            <div class="input-group">
-              <label>Max (عدد الرسائل)</label>
-              <div class="input-with-unit">
-                <input
-                  type="number"
-                  [value]="timing().messagesCountMax"
-                  (input)="updateMessagesMax($any($event.target).valueAsNumber)"
-                />
-                <span class="unit">رسالة</span>
-              </div>
+        <div class="inputs-row">
+          <div class="input-group">
+            <label>Min (مدة الراحة) - Min 3</label>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                [value]="timing().breakDurationMin"
+                (input)="updateBreakMin($any($event.target).valueAsNumber)"
+                min="3"
+              />
+              <span class="unit">دقيقة</span>
             </div>
           </div>
+          <span class="range-arrow">↔</span>
+          <div class="input-group">
+            <label>Max (مدة الراحة)</label>
+            <div class="input-with-unit">
+              <input
+                type="number"
+                [value]="timing().breakDurationMax"
+                (input)="updateBreakMax($any($event.target).valueAsNumber)"
+                min="3"
+              />
+              <span class="unit">دقيقة</span>
+            </div>
+          </div>
+        </div>
 
-          <div class="inputs-row">
-            <div class="input-group">
-              <label>Min (مدة الراحة)</label>
-              <div class="input-with-unit">
-                <input
-                  type="number"
-                  [value]="timing().breakDurationMin"
-                  (input)="updateBreakMin($any($event.target).valueAsNumber)"
-                />
-                <span class="unit">دقيقة</span>
-              </div>
-            </div>
-            <span class="range-arrow">↔</span>
-            <div class="input-group">
-              <label>Max (مدة الراحة)</label>
-              <div class="input-with-unit">
-                <input
-                  type="number"
-                  [value]="timing().breakDurationMax"
-                  (input)="updateBreakMax($any($event.target).valueAsNumber)"
-                />
-                <span class="unit">دقيقة</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="info-box">
-            <span class="info-icon">ℹ</span>
-            توقف عشوائي بعد 13-20 رسالة، لمدة 4-9 دقائق
-          </div>
-        }
+        <div class="info-box">
+          <span class="info-icon">ℹ</span>
+          توقف عشوائي بعد عدد من الرسائل (الحد الأقصى 35 رسالة)
+        </div>
       </div>
 
-      <!-- Advanced Options -->
+      <!-- Advanced Options (Always Enabled) -->
       <div class="timing-section">
         <h4 class="section-title">
           <span class="section-icon">⚙️</span>
-          Advanced Options
-          <span class="section-arabic">خيارات متقدمة</span>
+          Decimal Random
+          <span class="section-arabic">عشوائية عشرية</span>
+          <span class="always-on-badge">Always On</span>
         </h4>
 
-        <div class="checkbox-row">
-          <label class="checkbox-label">
-            <input
-              type="checkbox"
-              [checked]="timing().decimalRandomEnabled"
-              (change)="toggleDecimalRandom()"
-            />
-            <span class="checkbox-text">Decimal Random (استخدام عشوائية عشرية)</span>
-          </label>
+        <div class="precision-row">
           <div class="precision-select">
             <label>Precision (الدقة)</label>
             <select

@@ -1,8 +1,9 @@
-import { Component, inject, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, signal, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ContactsService, ToastService } from '../../services';
 import { ContactFilter, Contact, UpdateContactRequest } from '../../models';
+import * as XLSX from 'xlsx';
 
 @Component({
   selector: 'app-contacts-panel',
@@ -12,6 +13,14 @@ import { ContactFilter, Contact, UpdateContactRequest } from '../../models';
   styleUrl: './contacts-panel.css'
 })
 export class ContactsPanelComponent implements OnInit, OnDestroy {
+  // Close dropdown when clicking outside
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('.checkbox-wrapper')) {
+      this.showSelectOptions = false;
+    }
+  }
   private contactsService = inject(ContactsService);
   private toastService = inject(ToastService);
   private statisticsRefreshInterval: ReturnType<typeof setInterval> | null = null;
@@ -29,6 +38,8 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   readonly totalPages = this.contactsService.totalPages;
   readonly totalContacts = this.contactsService.totalContacts;  // Filtered count
   readonly selectedCount = this.contactsService.selectedCount;
+  readonly visibleSelectedCount = this.contactsService.visibleSelectedCount;
+  readonly filteredSelectedCount = this.contactsService.filteredSelectedCount;
 
   readonly filters: ContactFilter[] = [
     'All', 'Pending', 'Sent', 'Delivered', 'Issues', 'Respond', 'NotInt', 'Failed'
@@ -57,6 +68,7 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   };
 
   selectAllChecked = false;
+  showSelectOptions = false;
 
   // Inline editing state
   editingContactId = signal<number | null>(null);
@@ -112,11 +124,71 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
 
   toggleSelect(contactId: number): void {
     this.contactsService.toggleSelect(contactId);
+    this.updateSelectAllState();
   }
 
   toggleSelectAll(): void {
     this.selectAllChecked = !this.selectAllChecked;
-    this.contactsService.selectAll(this.selectAllChecked);
+    this.contactsService.selectAllVisible(this.selectAllChecked);
+  }
+
+  toggleSelectOptions(): void {
+    this.showSelectOptions = !this.showSelectOptions;
+  }
+
+  selectAllVisible(): void {
+    this.contactsService.selectAllVisible(true);
+    this.selectAllChecked = true;
+    this.showSelectOptions = false;
+    this.toastService.success(`Selected ${this.contacts().length} contacts on this page`);
+  }
+
+  deselectAllVisible(): void {
+    this.contactsService.selectAllVisible(false);
+    this.selectAllChecked = false;
+    this.showSelectOptions = false;
+  }
+
+  selectAllFiltered(): void {
+    this.contactsService.selectAllFiltered(true);
+    this.showSelectOptions = false;
+    this.toastService.success(`Selected all ${this.totalContacts()} filtered contacts`);
+  }
+
+  clearSelection(): void {
+    this.contactsService.clearSelection();
+    this.selectAllChecked = false;
+    this.showSelectOptions = false;
+    this.toastService.info('Selection cleared');
+  }
+
+  // Update header checkbox state based on visible selection
+  updateSelectAllState(): void {
+    const visible = this.contacts();
+    if (visible.length === 0) {
+      this.selectAllChecked = false;
+      return;
+    }
+    const allSelected = visible.every(c => c.selected);
+    this.selectAllChecked = allSelected;
+  }
+
+  // Check if all visible contacts are selected
+  get allVisibleSelected(): boolean {
+    const visible = this.contacts();
+    return visible.length > 0 && visible.every(c => c.selected);
+  }
+
+  // Check if some (but not all) visible contacts are selected
+  get someVisibleSelected(): boolean {
+    const visible = this.contacts();
+    const selectedCount = visible.filter(c => c.selected).length;
+    return selectedCount > 0 && selectedCount < visible.length;
+  }
+
+  // Check if no visible contacts are selected
+  get noneVisibleSelected(): boolean {
+    return this.contacts().every(c => !c.selected);
   }
 
   setPage(page: number): void {
@@ -137,7 +209,46 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
   }
 
   exportContacts(): void {
-    console.log('Export contacts');
+    const contacts = this.filteredContacts();
+    if (contacts.length === 0) {
+      this.toastService.warning('No contacts to export');
+      return;
+    }
+
+    // Prepare data for Excel
+    const exportData = contacts.map(c => ({
+      'First Name': c.firstName,
+      'Arabic Name': c.arabicName,
+      'English Name': c.englishName,
+      'Phone Number': c.number,
+      'Gender': c.gender === 'M' ? 'Male' : c.gender === 'F' ? 'Female' : 'Unknown',
+      'Status': c.status
+    }));
+
+    // Create workbook and worksheet
+    const worksheet = XLSX.utils.json_to_sheet(exportData);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Contacts');
+
+    // Auto-size columns
+    const colWidths = [
+      { wch: 20 }, // First Name
+      { wch: 25 }, // Arabic Name
+      { wch: 25 }, // English Name
+      { wch: 15 }, // Phone Number
+      { wch: 10 }, // Gender
+      { wch: 15 }  // Status
+    ];
+    worksheet['!cols'] = colWidths;
+
+    // Generate filename with date
+    const date = new Date().toISOString().split('T')[0];
+    const filterName = this.selectedFilter() !== 'All' ? `_${this.selectedFilter()}` : '';
+    const filename = `contacts${filterName}_${date}.xlsx`;
+
+    // Download file
+    XLSX.writeFile(workbook, filename);
+    this.toastService.success(`Exported ${contacts.length} contacts to ${filename}`);
   }
 
   importContacts(): void {
@@ -175,8 +286,10 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
       'Delivered': 'status-delivered',
       'Failed': 'status-failed',
       'NotValid': 'status-notvalid',
-      'Responded': 'status-responded',
-      'NotInterested': 'status-notinterested'
+      'HasIssues': 'status-hasissues',
+      'Blocked': 'status-blocked',
+      'NotInterested': 'status-notinterested',
+      'Responded': 'status-responded'
     };
     return classes[status] || '';
   }
@@ -224,8 +337,28 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
     const contactId = this.editingContactId();
     if (!contactId) return;
 
+    const form = this.editForm();
+
+    // Normalize gender to uppercase for validation
+    const genderUpper = (form.Gender || '').toUpperCase().trim();
+
+    // Validate Gender is set (M or F required, case-insensitive)
+    if (!genderUpper || (genderUpper !== 'M' && genderUpper !== 'F')) {
+      this.toastService.error('Please set gender (M or F) before saving');
+      return;
+    }
+
+    // Validate Phone number is set
+    if (!form.Phone || form.Phone.trim() === '') {
+      this.toastService.error('Please set phone number before saving');
+      return;
+    }
+
+    // Ensure gender is uppercase before saving
+    const normalizedForm = { ...form, Gender: genderUpper };
+
     this.isSaving.set(true);
-    this.contactsService.updateContact(contactId, this.editForm()).subscribe({
+    this.contactsService.updateContact(contactId, normalizedForm).subscribe({
       next: () => {
         this.toastService.success('Contact updated successfully');
         this.cancelEdit();
@@ -256,9 +389,37 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
 
   // Status change methods
   resendContact(contactId: number): void {
+    // Find the contact to validate
+    const contact = this.contacts().find(c => c.id === contactId);
+    if (!contact) {
+      this.toastService.error('Contact not found');
+      return;
+    }
+
+    // Check if already Pending
+    if (contact.status === 'Pending') {
+      this.toastService.warning('Contact is already in Pending status');
+      return;
+    }
+
+    // Normalize gender for validation (case-insensitive)
+    const genderUpper = (contact.gender || '').toUpperCase().trim();
+
+    // Validate gender is set (M or F required, case-insensitive)
+    if (!genderUpper || (genderUpper !== 'M' && genderUpper !== 'F')) {
+      this.toastService.error('Please set gender (M or F) before resending');
+      return;
+    }
+
+    // Validate phone number is set
+    if (!contact.number || contact.number.trim() === '') {
+      this.toastService.error('Please set phone number before resending');
+      return;
+    }
+
     this.contactsService.resendContact(contactId).subscribe({
       next: () => {
-        this.toastService.success('Contact queued for resend');
+        this.toastService.success('Contact reset to Pending for resend');
       },
       error: (error) => {
         const errorMessage = error.error?.error || error.error?.message || 'Failed to resend';
@@ -303,7 +464,74 @@ export class ContactsPanelComponent implements OnInit, OnDestroy {
     });
   }
 
+  // Bulk delete state
+  isDeleting = signal<boolean>(false);
+  showDeleteConfirm = signal<boolean>(false);
+
+  // Resend all failed state
+  isResendingAllFailed = signal<boolean>(false);
+
+  confirmBulkDelete(): void {
+    const count = this.selectedCount();
+    if (count === 0) {
+      this.toastService.warning('No contacts selected');
+      return;
+    }
+    this.showDeleteConfirm.set(true);
+  }
+
+  cancelBulkDelete(): void {
+    this.showDeleteConfirm.set(false);
+  }
+
+  bulkDeleteContacts(): void {
+    const selectedContacts = this.contactsService.selectedContacts();
+    if (selectedContacts.length === 0) {
+      this.toastService.warning('No contacts selected');
+      return;
+    }
+
+    const ids = selectedContacts.map(c => c.id);
+    this.isDeleting.set(true);
+    this.showDeleteConfirm.set(false);
+
+    this.contactsService.deleteContacts(ids).subscribe({
+      next: (result) => {
+        this.toastService.success(`Successfully deleted ${result.deleted} contacts`);
+        this.isDeleting.set(false);
+        this.clearSelection();
+      },
+      error: (error) => {
+        const errorMessage = error.error?.error || error.error?.message || 'Failed to delete contacts';
+        this.toastService.error(errorMessage);
+        this.isDeleting.set(false);
+      }
+    });
+  }
+
   isEditing(contactId: number): boolean {
     return this.editingContactId() === contactId;
+  }
+
+  // Resend all failed contacts
+  resendAllFailed(): void {
+    const failedCount = this.statistics().failed;
+    if (failedCount === 0) {
+      this.toastService.warning('No failed contacts to resend');
+      return;
+    }
+
+    this.isResendingAllFailed.set(true);
+    this.contactsService.resendAllFailed().subscribe({
+      next: (response) => {
+        this.toastService.success(`${response.resent_count} failed contacts reset to Pending`);
+        this.isResendingAllFailed.set(false);
+      },
+      error: (error) => {
+        const errorMessage = error.error?.error || error.error?.message || 'Failed to resend contacts';
+        this.toastService.error(errorMessage);
+        this.isResendingAllFailed.set(false);
+      }
+    });
   }
 }
